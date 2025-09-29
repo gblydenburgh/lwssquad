@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# Self-service registration so new alliance members can track their squads. #}
+{% block title %}Register | Alliance Squads{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Create Account</h2>
+  <!-- Collect minimal credentials before redirecting users to the login page. -->
+  <form method="post">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required autofocus>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required>
+
+    <label for="confirm">Confirm Password</label>
+    <input id="confirm" name="confirm" type="password" required>
+
+    <button class="primary" type="submit">Register</button>
+  </form>
+  <p class="muted">Already have an account? <a href="{{ url_for('login') }}">Log in</a>.</p>
+</div>
+{% endblock %}

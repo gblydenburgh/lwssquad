@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{# Admin control panel for managing users and privileges. #}
+{% block title %}Admin Panel | Alliance Squads{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Create User</h2>
+  <form method="post">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required>
+
+    <label for="confirm">Confirm Password</label>
+    <input id="confirm" name="confirm" type="password" required>
+
+    <label><input type="checkbox" name="is_admin"> Grant admin access</label>
+    <label><input type="checkbox" name="require_reset" checked> Require password change at next login</label>
+
+    <button class="primary" type="submit">Create User</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Existing Users</h2>
+  {% if users %}
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Admin</th>
+        <th>HQ</th>
+        <th>Password Reset?</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.username }}</td>
+        <td>{{ 'Yes' if user.is_admin else 'No' }}</td>
+        <td>{{ user.hq_level if user.hq_level is not none else '–' }}</td>
+        <td>{{ 'Required' if user.password_reset_required else 'No' }}</td>
+        <td>
+          <form action="{{ url_for('admin_set_password', user_id=user.id) }}" method="post" style="margin-bottom:0.5rem;">
+            <input name="password" type="password" placeholder="New password" required>
+            <input name="confirm" type="password" placeholder="Confirm" required>
+            <label style="display:block; margin-bottom:0.5rem;"><input type="checkbox" name="require_reset" checked> Require change</label>
+            <button type="submit">Set Password</button>
+          </form>
+          <form action="{{ url_for('admin_set_role', user_id=user.id) }}" method="post" style="margin-bottom:0.5rem;">
+            {% if user.is_admin %}
+            <input type="hidden" name="is_admin" value="0">
+            <button type="submit">Remove Admin</button>
+            {% else %}
+            <input type="hidden" name="is_admin" value="1">
+            <button type="submit">Make Admin</button>
+            {% endif %}
+          </form>
+          <form action="{{ url_for('admin_manage_user', user_id=user.id) }}" method="get" style="margin-bottom:0;">
+            <button type="submit">Manage Squads</button>
+          </form>
+          {% if user.id != g.user.id %}
+          <form action="{{ url_for('admin_delete_user', user_id=user.id) }}" method="post" onsubmit="return confirm('Delete user {{ user.username }}?');" style="margin-top:0.5rem;">
+            <button type="submit">Delete User</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No users found.</p>
+  {% endif %}
+</div>
+{% endblock %}

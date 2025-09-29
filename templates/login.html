@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{# Authentication entry point used by existing alliance members. #}
+{% block title %}Log In | Alliance Squads{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Log In</h2>
+  <!-- Users enter credentials to unlock their personal squad dashboard. -->
+  <form method="post">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required autofocus>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required>
+
+    <button class="primary" type="submit">Sign In</button>
+  </form>
+  <p class="muted">Need an account? <a href="{{ url_for('register') }}">Register here</a>.</p>
+</div>
+{% endblock %}

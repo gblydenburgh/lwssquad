@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{# Alliance-wide roster view aggregating every user's squads. #}
+{% block title %}Alliance Overview | Alliance Squads{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Alliance Squads</h2>
+  {% if directory %}
+    <table class="overview" id="alliance-table">
+      <thead>
+        <tr>
+          <th class="sortable" data-type="text">Member</th>
+          <th class="sortable" data-type="number">HQ Level</th>
+          {% for name in allowed_names %}
+          <th class="sortable" data-type="number">Squad {{ name }}</th>
+          {% endfor %}
+          <th class="sortable" data-type="date">Updated</th>
+          <th class="sortable" data-type="number">Total Power</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in directory %}
+        <tr>
+          <td data-value="{{ entry.user.username|lower }}">{{ entry.user.username }}</td>
+          <td class="hq" data-value="{{ entry.hq_level if entry.hq_level is not none else '' }}">
+            {% if entry.hq_level %}
+              {{ entry.hq_level }}
+            {% else %}
+              <span class="muted">Unset</span>
+            {% endif %}
+          </td>
+          {% for name in allowed_names %}
+            {% set squad = entry.slots[name] %}
+            <td data-value="{{ squad.power if squad else '' }}">
+              {% if squad %}
+                <div class="slot-power">{{ squad.power }}</div>
+              {% else %}
+                <span class="muted">Unassigned</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td class="updated" data-value="{{ entry.updated.isoformat() if entry.updated else '' }}">
+            {% if entry.updated %}
+              {{ entry.updated.strftime('%Y-%m-%d %H:%M UTC') }}
+            {% else %}
+              <span class="muted">No squads</span>
+            {% endif %}
+          </td>
+          <td class="total" data-value="{{ entry.total }}">{{ entry.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No squads in the alliance yet. Encourage everyone to add their teams.</p>
+  {% endif %}
+</div>
+<script>
+  // Lightweight sorter toggles ordering for alliance overview columns.
+  document.addEventListener('DOMContentLoaded', () => {
+    const table = document.getElementById('alliance-table');
+    if (!table) return;
+    const headers = table.querySelectorAll('thead th[data-type]');
+
+    const compare = (a, b, type, direction) => {
+      const modifier = direction === 'asc' ? 1 : -1;
+      const parseValue = (cell) => {
+        const raw = cell.dataset.value ?? cell.textContent.trim();
+        if (type === 'number') {
+          const num = parseFloat(raw);
+          return Number.isNaN(num) ? null : num;
+        }
+        if (type === 'date') {
+          const time = raw ? Date.parse(raw) : NaN;
+          return Number.isNaN(time) ? null : time;
+        }
+        return raw.toLowerCase();
+      };
+      const valueA = parseValue(a);
+      const valueB = parseValue(b);
+      if (valueA === valueB) return 0;
+      if (valueA === null) return 1 * modifier;
+      if (valueB === null) return -1 * modifier;
+      return valueA < valueB ? -1 * modifier : 1 * modifier;
+    };
+
+    headers.forEach((header, index) => {
+      header.addEventListener('click', () => {
+        const current = header.dataset.order === 'asc' ? 'desc' : 'asc';
+        headers.forEach(h => delete h.dataset.order);
+        header.dataset.order = current;
+
+        const rows = Array.from(table.tBodies[0].rows);
+        rows.sort((rowA, rowB) => compare(rowA.cells[index], rowB.cells[index], header.dataset.type, current));
+        rows.forEach(row => table.tBodies[0].appendChild(row));
+      });
+    });
+  });
+</script>
+{% endblock %}

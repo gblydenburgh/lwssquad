@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{# Player-facing hub for managing the four squad slots. #}
+{% block title %}My Squads | Alliance Squads{% endblock %}
+{% block content %}
+{% if allow_hq_management %}
+<div class="card">
+  <h2>HQ Level</h2>
+  <form action="{{ url_for('update_hq_level') }}" method="post">
+    <label for="hq_level">Select HQ Level (1-35)</label>
+    <select id="hq_level" name="hq_level" required>
+      <option value="" disabled{% if not hq_level %} selected{% endif %}>Choose a level</option>
+      {% for level in hq_choices %}
+        <option value="{{ level }}"{% if hq_level == level %} selected{% endif %}>{{ level }}</option>
+      {% endfor %}
+    </select>
+    <button class="primary" type="submit">Save HQ Level</button>
+  </form>
+  {% if hq_level %}
+    <p class="muted">Current HQ level: {{ hq_level }}</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <h2>HQ Level</h2>
+  <p class="muted">The default admin account cannot set an HQ level.</p>
+</div>
+{% endif %}
+
+{% if allow_squad_management %}
+  <div class="card">
+    <h2>Add Squad</h2>
+    {% if available_names %}
+    {# Only show the creation form when at least one squad letter remains unclaimed. #}
+    <form method="post">
+      <label for="name">Squad Name</label>
+      <select id="name" name="name" required>
+        {% for name in available_names %}
+          <option value="{{ name }}">Squad {{ name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="power">Squad Power</label>
+      <input id="power" name="power" type="number" min="0" required placeholder="Enter power score">
+
+      <button class="primary" type="submit">Add Squad</button>
+    </form>
+    {% else %}
+    <p class="muted">All four squad slots (A–D) are already assigned.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Your Squads</h2>
+    {% if squads %}
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Power</th>
+            <th>Last Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for squad in squads %}
+          {# Every row allows players to re-label a slot or adjust its power. #}
+          <tr>
+            <td>
+              <select form="update-{{ squad.id }}" name="name" required>
+                {% for name in allowed_names %}
+                  <option value="{{ name }}"{% if name == squad.name %} selected{% endif %}>Squad {{ name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td>
+              <input form="update-{{ squad.id }}" name="power" type="number" min="0" value="{{ squad.power }}" required>
+            </td>
+            <td>{{ squad.updated_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+            <td class="actions">
+              <form id="update-{{ squad.id }}" action="{{ url_for('update_squad', squad_id=squad.id) }}" method="post">
+                <button class="primary" type="submit">Save</button>
+              </form>
+              <form action="{{ url_for('delete_squad', squad_id=squad.id) }}" method="post" onsubmit="return confirm('Remove this squad?');">
+                <button type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No squads yet. Add your first squad above.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="card">
+    <h2>Squad Management Disabled</h2>
+    <p class="muted">The default admin account is for administration only. Create a member account to manage squads.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+[project]
+name = "vs-data"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # Flask provides routing, sessions, and template rendering.
+    "flask>=3.0.0",
+    # SQLAlchemy manages our SQLite-backed persistence layer.
+    "sqlalchemy>=2.0.0",
+    # Test suite exercises functionality through Flask's test client.
+    "pytest>=8.0.0",
+]

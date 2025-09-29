@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{# Admin view for editing another user's squads and HQ level. #}
+{% block title %}Manage {{ target.username }} | Admin{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Manage {{ target.username }}</h2>
+  <p class="muted">
+    Access: {{ 'Admin' if target.is_admin else 'Standard' }} | HQ Level: {{ target.hq_level if target.hq_level is not none else 'Unset' }}
+  </p>
+  <a href="{{ url_for('admin_index') }}">&larr; Back to Admin Panel</a>
+</div>
+
+<div class="card">
+  <h3>HQ Level</h3>
+  <form action="{{ url_for('admin_update_hq', user_id=target.id) }}" method="post">
+    <label for="hq_level">Set HQ Level</label>
+    <select id="hq_level" name="hq_level" required>
+      <option value="" disabled{% if target.hq_level is none %} selected{% endif %}>Choose a level</option>
+      {% for level in hq_choices %}
+        <option value="{{ level }}"{% if target.hq_level == level %} selected{% endif %}>{{ level }}</option>
+      {% endfor %}
+    </select>
+    <button class="primary" type="submit">Update HQ Level</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Add Squad</h3>
+  {% if available_names %}
+  <form action="{{ url_for('admin_add_squad', user_id=target.id) }}" method="post">
+    <label for="name">Squad Name</label>
+    <select id="name" name="name" required>
+      {% for name in available_names %}
+        <option value="{{ name }}">{{ name }}</option>
+      {% endfor %}
+    </select>
+    <label for="power">Power</label>
+    <input id="power" name="power" type="number" min="0" required>
+    <button class="primary" type="submit">Add Squad</button>
+  </form>
+  {% else %}
+  <p class="muted">All squads are already assigned for this user.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Existing Squads</h3>
+  {% if squads %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Power</th>
+        <th>Updated</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for squad in squads %}
+      <tr>
+        <td>
+          <select form="update-{{ squad.id }}" name="name" required>
+            {% for name in allowed_names %}
+              <option value="{{ name }}"{% if name == squad.name %} selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </td>
+        <td>
+          <input form="update-{{ squad.id }}" name="power" type="number" min="0" value="{{ squad.power }}" required>
+        </td>
+        <td>{{ squad.updated_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+        <td class="actions">
+          <form id="update-{{ squad.id }}" action="{{ url_for('admin_update_squad', user_id=target.id, squad_id=squad.id) }}" method="post">
+            <button class="primary" type="submit">Save</button>
+          </form>
+          <form action="{{ url_for('admin_delete_squad', user_id=target.id, squad_id=squad.id) }}" method="post" onsubmit="return confirm('Delete this squad?');">
+            <button type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">This user has no squads yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

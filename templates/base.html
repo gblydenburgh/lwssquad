@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Shared layout that provides navigation, flash messaging, and global styling. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Alliance Squads{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    /* Minimal, readable styling keeps the tracker approachable on desktop and mobile. */
+    body { font-family: Arial, sans-serif; background: #f4f6fb; margin: 0; color: #14213d; }
+    header { background: #14213d; color: #f4f6fb; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+    header a { color: #f4f6fb; text-decoration: none; margin-right: 1rem; }
+    nav a { color: #f4f6fb; text-decoration: none; margin-right: 1rem; }
+    nav form { display: inline; }
+    nav button { background: transparent; border: 1px solid #f4f6fb; color: #f4f6fb; padding: 0.35rem 0.75rem; border-radius: 4px; cursor: pointer; }
+    main { max-width: 960px; margin: 2rem auto; padding: 0 1rem 2rem; }
+    .card { background: #ffffff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card h2 { margin-top: 0; }
+    label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+    input[type="text"], input[type="password"], input[type="number"], select { width: 100%; padding: 0.6rem; border-radius: 4px; border: 1px solid #cbd5f5; margin-bottom: 0.9rem; background: #fff; }
+    button.primary { background: #fca311; color: #14213d; border: none; padding: 0.65rem 1.25rem; border-radius: 4px; cursor: pointer; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #d9def5; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable::after { content: '\25B4\25BE'; font-size: 0.6rem; margin-left: 0.3rem; opacity: 0.4; }
+    table.overview th, table.overview td { vertical-align: top; }
+    table.overview td { font-size: 0.9rem; }
+    .slot-power { font-weight: 600; }
+    td.updated { color: #596385; font-size: 0.8rem; white-space: nowrap; }
+    td.total { font-weight: 700; }
+    .flash { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
+    .flash.info { background: #d9f1ff; color: #0d3b66; }
+    .flash.success { background: #d3f9d8; color: #064420; }
+    .flash.warning { background: #ffe5ab; color: #8a5a00; }
+    .flash.danger { background: #ffd7d7; color: #7f1d1d; }
+    form.inline { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .actions { display: flex; gap: 0.5rem; }
+    .muted { color: #495057; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div><a href="{{ url_for('dashboard') }}">Alliance Squad Tracker</a></div>
+  <nav>
+    {% if g.user %}
+      <span class="muted">Logged in as {{ g.user.username }}</span>
+      <a href="{{ url_for('dashboard') }}">My Squads</a>
+      <a href="{{ url_for('squad_directory') }}">Alliance Overview</a>
+      {% if g.user.is_admin %}
+      <a href="{{ url_for('admin_index') }}">Admin Panel</a>
+      {% endif %}
+      <a href="{{ url_for('change_password') }}">Change Password</a>
+      <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
+        <button type="submit">Logout</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('register') }}">Register</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
