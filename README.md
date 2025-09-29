@@ -48,6 +48,95 @@ This command only supports SQLite URLs; for other databases run migrations manua
 2. Log in and add each squad with its power score.
 3. Use the "Alliance Overview" page to review every member's squads.
 
+## Production Hosting
+
+### Apache + mod_wsgi (HTTPS)
+1. Install mod_wsgi (`apt install libapache2-mod-wsgi-py3`) and enable it (`a2enmod wsgi`).
+2. Create a virtualenv, install app dependencies (`pip install -e /path/to/vs_data`).
+3. Add `/var/www/vs_data/vs_data.wsgi`:
+   ```python
+   import os
+   os.environ.setdefault("VS_DATA_SECRET_KEY", "change-me")
+   os.environ.setdefault("VS_DATA_DATABASE_URL", "sqlite:////var/www/vs_data/vs_squads.db")
+
+   from main import app as application
+   ```
+4. Configure Apache virtual host (enable TLS with real certificate paths):
+   ```apache
+   <VirtualHost *:443>
+       ServerName your.domain
+       SSLEngine on
+       SSLCertificateFile /etc/letsencrypt/live/your.domain/fullchain.pem
+       SSLCertificateKeyFile /etc/letsencrypt/live/your.domain/privkey.pem
+
+       WSGIDaemonProcess vs_data python-home=/var/www/vs_data/venv python-path=/var/www/vs_data
+       WSGIScriptAlias / /var/www/vs_data/vs_data.wsgi process-group=vs_data application-group=%{GLOBAL}
+
+       <Directory /var/www/vs_data>
+           Require all granted
+       </Directory>
+
+       Alias /static/ /var/www/vs_data/static/
+       <Directory /var/www/vs_data/static>
+           Require all granted
+       </Directory>
+
+       ErrorLog ${APACHE_LOG_DIR}/vs_data_error.log
+       CustomLog ${APACHE_LOG_DIR}/vs_data_access.log combined
+   </VirtualHost>
+   ```
+5. Obtain certificates (`certbot --apache -d your.domain`) or configure existing ones, then reload Apache.
+
+### Nginx + Gunicorn (HTTPS)
+1. Create a virtualenv, install dependencies, and add Gunicorn (`pip install gunicorn`).
+2. Run Gunicorn under systemd `/etc/systemd/system/vs_data.service`:
+   ```ini
+   [Unit]
+   Description=Alliance Squad Tracker
+   After=network.target
+
+   [Service]
+   Type=simple
+   WorkingDirectory=/var/www/vs_data
+   Environment="VS_DATA_SECRET_KEY=change-me"
+   ExecStart=/var/www/vs_data/venv/bin/gunicorn --bind 127.0.0.1:8000 main:app
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+3. Configure Nginx reverse proxy with TLS:
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name your.domain;
+
+       ssl_certificate /etc/letsencrypt/live/your.domain/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/your.domain/privkey.pem;
+
+       location /static/ {
+           alias /var/www/vs_data/static/;
+       }
+
+       location / {
+           proxy_pass http://127.0.0.1:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-Proto https;
+       }
+   }
+
+   server {
+       listen 80;
+       server_name your.domain;
+       return 301 https://$host$request_uri;
+   }
+   ```
+4. Obtain certificates (`certbot --nginx -d your.domain`), reload Nginx, and enable the Gunicorn systemd service.
+
+In both setups run `python3 main.py init-db` once per environment to recreate the SQLite database and seed administrative access.
+
+
 ## Configuration
 - `VS_DATA_SECRET_KEY`: overrides the default Flask secret key.
 - `VS_DATA_DATABASE_URL`: alternate SQLAlchemy database URL (defaults to `sqlite:///vs_squads.db`).
