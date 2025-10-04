@@ -136,6 +136,15 @@ This command only supports SQLite URLs; for other databases run migrations manua
 
 In both setups run `python3 main.py init-db` once per environment to recreate the SQLite database and seed administrative access.
 
+### Let's Encrypt Certificates
+1. Install Certbot and the plugin for your web server (`apt install certbot python3-certbot-apache` or `python3-certbot-nginx`).
+2. Stop any temporary HTTP servers running on :80, then obtain a certificate for your domain. Examples:
+   - Apache: `certbot --apache -d your.domain`
+   - Nginx: `certbot --nginx -d your.domain`
+   - Standalone/webroot: `certbot certonly --webroot -w /var/www/vs_data/static -d your.domain`
+3. After Certbot updates your virtual host, reload the web server (`systemctl reload apache2` or `systemctl reload nginx`).
+4. Verify scheduled renewals (`systemctl list-timers | grep certbot`) and run a dry-run once (`certbot renew --dry-run`) to confirm automation is working. Certificates renew automatically when within 30 days of expiration.
+
 
 ## Configuration
 - `VS_DATA_SECRET_KEY`: overrides the default Flask secret key.
